@@ -1,0 +1,18 @@
+<idea-plugin>
+    <id>com.logcatjsonreader</id>
+    <name>Logcat JSON Reader</name>
+    <vendor>Logcat-JSON-Reader</vendor>
+    <description><![CDATA[
+        Captures JSON payloads from Android logcat, beautifies them and compares two of them side by side.
+        Runs entirely locally: no network calls.
+    ]]></description>
+
+    <depends>com.intellij.modules.platform</depends>
+
+    <extensions defaultExtensionNs="com.intellij">
+        <toolWindow id="Logcat JSON Reader"
+                    anchor="bottom"
+                    icon="AllIcons.Json.Object"
+                    factoryClass="com.logcatjsonreader.JsonReaderToolWindowFactory"/>
+    </extensions>
+</idea-plugin>
