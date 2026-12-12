@@ -37,5 +37,3 @@ Download the ZIP from the repo's **Releases** page, then in Android Studio: **Se
 
 4. On GitHub: **Releases → Draft a new release**, choose the tag, add release notes, attach the ZIP, and publish. Optionally include its checksum (`shasum -a 256 <zip>`).
    With the GitHub CLI: `gh release create v<version> build/distributions/Logcat-JSON-Reader-<version>.zip --title "v<version>" --notes "..."`.
-
-Release notes should mention that the build is unsigned and that sensitive-data masking is not implemented yet, so it should not be used with real payment data.
