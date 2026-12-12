@@ -3,6 +3,10 @@ package com.logcatjsonreader
 import com.google.gson.GsonBuilder
 import com.google.gson.JsonElement
 import com.google.gson.JsonParser
+import com.google.gson.Strictness
+import com.google.gson.stream.JsonReader
+import com.google.gson.stream.JsonToken
+import java.io.StringReader
 
 object JsonExtractor {
     private val pretty = GsonBuilder().setPrettyPrinting().serializeNulls().create()
@@ -30,7 +34,7 @@ object JsonExtractor {
     }
 
     /** Index of the bracket closing the one at [start], or -1. Respects strings and escapes. */
-    private fun findMatching(s: String, start: Int): Int {
+    fun findMatching(s: String, start: Int): Int {
         var depth = 0
         var inString = false
         var escaped = false
@@ -56,9 +60,13 @@ object JsonExtractor {
         return -1
     }
 
+    /** Strict parse: rejects things like `[INFO]` that lenient parsing would accept as arrays. */
     fun parse(text: String): JsonElement? = try {
-        val e = JsonParser.parseString(text)
-        if (e.isJsonObject || e.isJsonArray) e else null
+        val reader = JsonReader(StringReader(text))
+        reader.setStrictness(Strictness.STRICT)
+        val e = JsonParser.parseReader(reader)
+        if (reader.peek() != JsonToken.END_DOCUMENT) null
+        else if (e.isJsonObject || e.isJsonArray) e else null
     } catch (_: Exception) {
         null
     }

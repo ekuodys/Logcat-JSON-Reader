@@ -21,7 +21,19 @@ Requires a JDK that can run the target Android Studio (the build uses the local 
     ./gradlew runIde
 
 ## Install
-Download the ZIP from the repo's **Releases** page, then in Android Studio: **Settings → Plugins → ⚙️ → Install Plugin from Disk…** and restart. The build is unsigned, so Studio will warn about an unknown source.
+1. Download `Logcat-JSON-Reader-<version>.zip` from the repo's **Releases** page. Do not unzip it.
+2. Open Android Studio.
+   - On the welcome screen: **Plugins** (left sidebar) → ⚙️ gear icon at the top.
+   - Or inside a project: **Settings** (`Cmd+,` on macOS, `Ctrl+Alt+S` on Windows/Linux) → **Plugins** → ⚙️ gear icon at the top.
+3. Choose **Install Plugin from Disk…** and select the downloaded ZIP.
+4. Studio warns that the plugin is from an unknown source (the build is unsigned). Accept to continue.
+5. Click **Apply / OK**, then **Restart IDE** when prompted.
+6. After the restart, open the **Logcat JSON Reader** tool window from the bar at the bottom of the IDE (or **View → Tool Windows → Logcat JSON Reader**).
+7. Start an emulator or connect a device with USB debugging enabled, pick it in the device dropdown (use **Refresh devices** if it is missing), and click **Start capture**.
+
+**Updating:** open **Settings → Plugins → Installed**, find *Logcat JSON Reader*, uninstall it (⋮ menu → Uninstall), restart, then install the new ZIP the same way.
+
+**Requirements:** Android Studio build 262 or newer (2026.2+), and `adb` available in the Android SDK (`ANDROID_HOME`, the default SDK location, or on `PATH`).
 
 ## Publishing a new version
 1. Bump `version` in `build.gradle.kts` (e.g. `0.1.1`) and commit.

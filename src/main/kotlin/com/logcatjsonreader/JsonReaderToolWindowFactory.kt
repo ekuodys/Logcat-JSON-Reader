@@ -123,7 +123,7 @@ class JsonReaderPanel(private val project: Project) : JPanel(BorderLayout()) {
 
     private fun add(item: CapturedJson) {
         all += item
-        if (appModel.getIndexOf(item.app) < 0) appModel.addElement(item.app)
+        if (AppNames.isApplication(item.app) && appModel.getIndexOf(item.app) < 0) appModel.addElement(item.app)
         if (matches(item)) model.addElement(item)
     }
 
@@ -131,7 +131,7 @@ class JsonReaderPanel(private val project: Project) : JPanel(BorderLayout()) {
         val app = appBox.selectedItem as? String ?: allApps
         if (app != allApps && item.app != app) return false
         val q = filter.text.trim()
-        return q.isEmpty() || item.app.contains(q, true) || item.tag.contains(q, true) || item.time.contains(q) || item.json.contains(q, true)
+        return q.isEmpty() || item.app.contains(q, true) || item.endpoint.contains(q, true) || item.tag.contains(q, true) || item.time.contains(q) || item.json.contains(q, true)
     }
 
     private fun refilter() {

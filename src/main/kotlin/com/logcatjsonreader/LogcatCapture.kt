@@ -7,8 +7,13 @@ data class AdbDevice(val serial: String, val label: String) {
     override fun toString() = label
 }
 
-data class CapturedJson(val index: Int, val time: String, val app: String, val tag: String, val json: String) {
-    override fun toString() = "#$index  $time  [$app]  $tag  ${json.take(60).replace('\n', ' ')}"
+data class CapturedJson(
+    val index: Int, val time: String, val app: String, val tag: String, val endpoint: String, val json: String,
+) {
+    override fun toString() = listOfNotNull(
+        time.ifEmpty { null }, "[$app]", tag.ifEmpty { null }, endpoint.ifEmpty { null },
+        json.take(60).replace('\n', ' '),
+    ).joinToString("  ")
 }
 
 /** Streams `adb logcat` and reports every JSON object found. Local only; nothing is stored on disk. */
@@ -20,6 +25,8 @@ class LogcatCapture(private val onJson: (CapturedJson) -> Unit, private val onEr
     /** Serial of the device to read from; null lets adb pick (fails if several are connected). */
     @Volatile var serial: String? = null
 
+    private var assembler = JsonAssembler()
+    private val contexts = java.util.concurrent.ConcurrentHashMap<String, String>()
     private val pidNames = java.util.concurrent.ConcurrentHashMap<Int, String>()
     private var lastPsRefresh = 0L
 
@@ -34,16 +41,18 @@ class LogcatCapture(private val onJson: (CapturedJson) -> Unit, private val onEr
                     serial?.let { add("-s"); add(it) }
                     addAll(listOf("shell", "ps", "-A", "-o", "PID,NAME"))
                 }).redirectErrorStream(true).start()
-                pidNames.putAll(LogLineParser.parsePs(p.inputStream.bufferedReader().readLines()))
+                pidNames.putAll(LogLineParser.parsePs(p.inputStream.bufferedReader().readLines()).mapValues { AppNames.normalize(it.value) })
                 p.waitFor()
             } catch (_: Exception) {
             }
         }
-        return pidNames[pid] ?: "pid $pid"
+        return pidNames[pid] ?: AppNames.UNKNOWN
     }
 
     fun start() {
         if (!running.compareAndSet(false, true)) return
+        assembler = JsonAssembler()
+        contexts.clear()
         val adb = findAdb() ?: run {
             running.set(false)
             onError("adb not found. Set ANDROID_HOME or add adb to PATH.")
@@ -80,13 +89,16 @@ class LogcatCapture(private val onJson: (CapturedJson) -> Unit, private val onEr
     fun isRunning() = running.get()
 
     private fun handle(adb: String, line: String) {
-        val parsed = LogLineParser.parse(line)
-        val message = parsed?.message ?: line
-        val found = JsonExtractor.extract(message)
+        val parsed = LogLineParser.parse(line) ?: return
+        val thread = "${parsed.pid}/${parsed.tid}"
+        HttpMarker.label(parsed.message)?.let { contexts[thread] = it }
+        val found = assembler.feed("$thread/${parsed.tag}", parsed.message)
+        if (HttpMarker.isEnd(parsed.message)) contexts.remove(thread)
         if (found.isEmpty()) return
-        val app = parsed?.let { resolveApp(adb, it.pid) } ?: "unknown"
+        val app = resolveApp(adb, parsed.pid)
+        val endpoint = contexts[thread] ?: ""
         for (json in found) {
-            onJson(CapturedJson(++counter, parsed?.time ?: "", app, parsed?.tag ?: "", json))
+            onJson(CapturedJson(++counter, parsed.time, app, parsed.tag, endpoint, json))
         }
     }
 
