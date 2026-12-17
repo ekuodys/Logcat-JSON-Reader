@@ -71,6 +71,22 @@ object JsonExtractor {
         null
     }
 
+    /**
+     * Log noise that parses as JSON but carries no information: `{}`, `[]`, and single-element arrays holding only
+     * a scalar or an empty container (`[ 12345 ]`, `[null]`, `[[]]`).
+     */
+    fun isNoise(json: String): Boolean {
+        val e = parse(json) ?: return false
+        fun empty(x: JsonElement) = (x.isJsonObject && x.asJsonObject.size() == 0) || (x.isJsonArray && x.asJsonArray.size() == 0)
+        return when {
+            e.isJsonObject -> e.asJsonObject.size() == 0
+            e.isJsonArray -> e.asJsonArray.let { a ->
+                a.size() == 0 || (a.size() == 1 && (!(a[0].isJsonObject || a[0].isJsonArray) || empty(a[0])))
+            }
+            else -> false
+        }
+    }
+
     fun beautify(json: String): String = parse(json)?.let { pretty.toJson(it) } ?: json
 }
 

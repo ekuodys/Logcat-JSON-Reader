@@ -10,6 +10,7 @@
     <depends>com.intellij.modules.platform</depends>
 
     <extensions defaultExtensionNs="com.intellij">
+        <postStartupActivity implementation="com.logcatjsonreader.LogcatStartup"/>
         <toolWindow id="Logcat JSON Reader"
                     anchor="bottom"
                     icon="AllIcons.Json.Object"

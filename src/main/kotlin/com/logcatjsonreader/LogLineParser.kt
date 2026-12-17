@@ -43,6 +43,12 @@ object HttpMarker {
         return null
     }
 
+    private val header = Regex("""^([A-Za-z][A-Za-z0-9-]*):\s+(.*)$""")
+
+    /** An HTTP header line such as `Content-Type: application/json`, or null. */
+    fun header(message: String): Pair<String, String>? =
+        header.find(message)?.let { it.groupValues[1] to it.groupValues[2].trim() }
+
     fun isEnd(message: String) = message.startsWith("<-- END HTTP")
     fun isMarker(message: String) = message.startsWith("-->") || message.startsWith("<--")
 

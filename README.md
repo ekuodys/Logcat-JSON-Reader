@@ -4,15 +4,19 @@ Android Studio plugin that captures JSON payloads from `adb logcat`, beautifies 
 
 Local only: no network calls, nothing written to disk. Do not commit real logs or payment data; use synthetic fixtures.
 
-## MVP features
-- Live capture from `adb logcat` (Start / Stop / Clear)
-- JSON detection in log lines (string-aware, validated)
-- Beautified preview, Copy JSON
-- Filter by tag, time or content
-- Select two entries, Compare selected
+## Features
+- Capture starts automatically, at IDE startup, for every connected device (one `adb logcat` per device). Pause/Resume are in the toolbar.
+- Logs are stored per device serial for the IDE session. The device dropdown lists **All devices** plus every device seen, including disconnected ones, so earlier logs stay available. Connecting a new device switches the view to it without touching the others.
+- Noise is dropped: `{}`, `[]` and single-scalar arrays such as `[ 12345 ]`.
+- JSON detection in log lines (string-aware, validated), including multi-line values assembled whole.
+- Beautified preview with the request/response HTTP headers (OkHttp logging) shown at the top; Copy JSON copies the body only.
+- Filter by device, application, or text (tag, time, endpoint, headers, content).
+- Select two entries, Compare selected (object key order ignored).
+
+Capped at 20,000 items; the oldest are dropped beyond that.
 
 ## Not yet implemented
-Multi-line JSON reconstruction, sensitive-data masking, ignore-fields UI, export, expand/collapse.
+Ignore-fields UI, export, expand/collapse. (Sensitive-data masking is intentionally out of scope: QA use only.)
 
 ## Build & run
 Requires a JDK that can run the target Android Studio (the build uses the local install, see `build.gradle.kts`; override with `-PstudioPath=...`).

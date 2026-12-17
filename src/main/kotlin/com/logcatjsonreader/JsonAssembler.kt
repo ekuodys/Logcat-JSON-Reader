@@ -10,6 +10,9 @@ class JsonAssembler(private val maxLines: Int = 5000, private val maxChars: Int 
 
     private val buffers = HashMap<String, Buffer>()
 
+    /** True while a JSON value started under [key] is still waiting for its closing bracket. */
+    fun isBuffering(key: String) = buffers.containsKey(key)
+
     fun feed(key: String, message: String): List<String> {
         val buf = buffers[key]
         if (buf != null) {
