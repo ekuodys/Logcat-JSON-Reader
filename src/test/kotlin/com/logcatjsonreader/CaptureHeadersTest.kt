@@ -34,4 +34,29 @@ class CaptureHeadersTest {
     @Test fun noiseIsDropped() {
         assertTrue(run("[ 12345 ]", "[]", "{}").isEmpty())
     }
+
+    @Test fun bodylessRequestShowsEmptyObjectWithHeaders() {
+        val r = run(
+            "--> GET https://h/api/v3/solo/terminal/settings", "x-access-key: abc", "x-currency: EUR", "--> END GET",
+        )
+        assertEquals(1, r.size)
+        assertEquals("{}", r[0].json)
+        assertEquals("→ GET /api/v3/solo/terminal/settings", r[0].endpoint)
+        assertEquals(listOf("x-access-key" to "abc", "x-currency" to "EUR"), r[0].headers)
+    }
+
+    @Test fun bodylessResponseAfterGetIsAlsoShown() {
+        val r = run(
+            "--> GET https://h/x", "x-a: 1", "--> END GET",
+            "<-- 204 https://h/x (5ms)", "Server: nginx", "<-- END HTTP",
+        )
+        assertEquals(2, r.size)
+        assertEquals(listOf("Server" to "nginx"), r[1].headers)
+        assertEquals("← 204 /x", r[1].endpoint)
+    }
+
+    @Test fun requestWithBodyDoesNotGetExtraEmptyEntry() {
+        val r = run("--> POST https://h/x", "A: b", """{"a":1}""", "--> END POST", "<-- 200 https://h/x (1ms)", """{"ok":1}""", "<-- END HTTP")
+        assertEquals(listOf("""{"a":1}""", """{"ok":1}"""), r.map { it.json })
+    }
 }

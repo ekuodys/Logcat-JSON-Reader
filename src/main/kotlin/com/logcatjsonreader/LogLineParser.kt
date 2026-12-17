@@ -49,6 +49,9 @@ object HttpMarker {
     fun header(message: String): Pair<String, String>? =
         header.find(message)?.let { it.groupValues[1] to it.groupValues[2].trim() }
 
+    /** `--> END GET` / `--> END POST (12-byte body)`: the request side of a call is finished. */
+    fun isRequestEnd(message: String) = message.startsWith("--> END ")
+
     fun isEnd(message: String) = message.startsWith("<-- END HTTP")
     fun isMarker(message: String) = message.startsWith("-->") || message.startsWith("<--")
 

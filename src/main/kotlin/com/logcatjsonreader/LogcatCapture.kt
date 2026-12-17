@@ -32,6 +32,8 @@ class LogcatCapture(val serial: String, private val onJson: (CapturedJson) -> Un
     private var assembler = JsonAssembler()
     private val contexts = java.util.concurrent.ConcurrentHashMap<String, String>()
     private val headers = java.util.concurrent.ConcurrentHashMap<String, MutableList<Pair<String, String>>>()
+    /** Per thread: whether the current request/response has already produced an entry. */
+    private val bodySeen = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
     private val pidNames = java.util.concurrent.ConcurrentHashMap<Int, String>()
     private var lastPsRefresh = 0L
 
@@ -59,6 +61,7 @@ class LogcatCapture(val serial: String, private val onJson: (CapturedJson) -> Un
         assembler = JsonAssembler()
         contexts.clear()
         headers.clear()
+        bodySeen.clear()
         val adb = findAdb() ?: run {
             running.set(false)
             onError("adb not found. Set ANDROID_HOME or add adb to PATH.")
@@ -101,6 +104,7 @@ class LogcatCapture(val serial: String, private val onJson: (CapturedJson) -> Un
         if (label != null) {
             contexts[thread] = label
             headers[thread] = mutableListOf()
+            bodySeen[thread] = false
         }
         val key = "$thread/${parsed.tag}"
         val buffering = assembler.isBuffering(key)
@@ -110,14 +114,23 @@ class LogcatCapture(val serial: String, private val onJson: (CapturedJson) -> Un
         }
         val endpoint = contexts[thread] ?: ""
         val hdrs = headers[thread]?.toList().orEmpty()
-        if (HttpMarker.isEnd(parsed.message)) {
+        val real = found.filterNot(JsonExtractor::isNoise)
+        val atEnd = HttpMarker.isEnd(parsed.message)
+        // A request/response that ends without any body (e.g. GET) is still shown, as an empty object with its headers.
+        val bodies = when {
+            real.isNotEmpty() -> real
+            (atEnd || HttpMarker.isRequestEnd(parsed.message)) && contexts.containsKey(thread) && bodySeen[thread] == false -> listOf("{}")
+            else -> emptyList()
+        }
+        if (bodies.isNotEmpty()) bodySeen[thread] = true
+        if (atEnd) {
             contexts.remove(thread)
             headers.remove(thread)
+            bodySeen.remove(thread)
         }
-        val real = found.filterNot(JsonExtractor::isNoise)
-        if (real.isEmpty()) return
+        if (bodies.isEmpty()) return
         val app = resolveApp(adb, parsed.pid)
-        for (json in real) {
+        for (json in bodies) {
             onJson(CapturedJson(0, serial, parsed.time, app, parsed.tag, endpoint, hdrs, json))
         }
     }

@@ -1,5 +1,8 @@
 # Changelog
 
+## v0.4.0
+- Calls without a body (e.g. `GET`, `204` responses) are now listed too, as `{}` with their HTTP headers, labelled with the endpoint.
+
 ## v0.3.0
 - **Noise filter:** empty `{}` / `[]` and single-scalar arrays such as `[ 12345 ]` are no longer listed.
 - **Auto-start:** capture starts at IDE startup for every connected device, even if the tool window is not open. Toolbar: Pause / Resume (all devices).
